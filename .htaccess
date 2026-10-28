@@ -1,0 +1,11 @@
+# Impide el acceso directo si el DocumentRoot apunta a la raíz del proyecto.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(includes|sql)/ - [F,L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,26 @@
+# Entorno
+.env
+.env.*
+!.env.example
+includes/config.local.php
+
+# Dependencias
+/vendor/
+/node_modules/
+
+# Logs y temporales
+*.log
+/tmp/
+/storage/cache/
+/storage/logs/
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Builds locales
+/dist/
