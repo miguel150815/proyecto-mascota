@@ -1,9 +1,90 @@
 /* Panel del tutor */
 
-.kpi-value-date {
+.kpi-card-link {
+    text-decoration: none;
+    color: inherit;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.kpi-card-link:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: rgba(117, 20, 124, 0.3);
+}
+
+/* Grid de mascotas en pantalla completa */
+.pet-grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.pet-detail-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.25rem;
+    background: #FFFFFF;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.pet-detail-card:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+}
+
+.pet-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.pet-detail-header h3 {
+    margin: 0;
     font-size: 1.15rem;
-    line-height: 1.4;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+}
+
+.pet-photo-lg {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.pet-avatar-lg {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    background: var(--gradient-brand-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    flex-shrink: 0;
+}
+
+.pet-detail-body {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.pet-detail-body p {
+    margin: 0.25rem 0;
+}
+
+.pet-detail-footer {
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    justify-content: flex-end;
 }
 
 /* Próximas citas */

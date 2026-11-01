@@ -21,7 +21,11 @@ $today = date_es(date('Y-m-d'));
         </button>
 
         <div class="app-topbar-title">
-            <span class="app-breadcrumb">Portal <?= $appUser['rol'] === 'admin' ? 'administrativo' : 'del tutor' ?></span>
+            <span class="app-breadcrumb">Portal <?= match ($appUser['rol']) {
+                'admin'        => 'administrativo',
+                'especialista' => 'médico especialista',
+                default        => 'del tutor',
+            } ?></span>
             <h1><?= e($heading) ?></h1>
         </div>
     </div>

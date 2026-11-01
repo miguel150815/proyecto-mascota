@@ -22,7 +22,7 @@ if (strlen($password) < 8) {
     $errors['password'] = 'La contraseña debe tener al menos 8 caracteres.';
 }
 
-if (!in_array($role, ['cliente', 'admin'], true)) {
+if (!in_array($role, ['cliente', 'especialista', 'admin'], true)) {
     $errors['role'] = 'Selecciona un tipo de acceso válido.';
 }
 

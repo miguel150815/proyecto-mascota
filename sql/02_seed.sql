@@ -4,6 +4,9 @@
 --   admin@elplacerdelamascota.com  →  Admin1234!
 --   cliente@demo.com               →  Cliente1234!
 --   elvis@elplacerdelamascota.com  →  Vet1234!
+--   marcos@elplacerdelamascota.com →  Vet1234!
+--   gabriela@elplacerdelamascota.com → Vet1234!
+--   elena@elplacerdelamascota.com  →  Elena1234!
 -- =============================================================================
 
 USE el_placer_mascota;
@@ -27,7 +30,9 @@ INSERT INTO usuarios (id, rol_id, nombre, usuario, email, password_hash, telefon
     (4, 2, 'Dra. Gabriela Mendoza', 'gabriela', 'gabriela@elplacerdelamascota.com',
      '$2y$10$O8G/BNhFC5miHPt.PR8nMOoyGzB3lz4djAB8Zaxmt8r5/dIlxtA0a', '0414-3456789', 1),
     (5, 3, 'María González', 'maria', 'cliente@demo.com',
-     '$2y$10$93npDPR64ex70WUxcaIoEeUBYugF7CKimwIl7A.tAUTUXdStVuinW', '0412-5501984', 1);
+     '$2y$10$93npDPR64ex70WUxcaIoEeUBYugF7CKimwIl7A.tAUTUXdStVuinW', '0412-5501984', 1),
+    (6, 2, 'Dra. Elena Gutiérrez', 'elena', 'elena@elplacerdelamascota.com',
+     '$2y$10$ZAwR3JCYNfnmp9Jld4PKyei89Bo9m52nQrZPARYeSK3VjwKG41R6W', '0414-8877665', 1);
 
 INSERT INTO tutores (id, usuario_id, cedula, direccion) VALUES
     (1, 5, 'V-18.456.789-0', 'Calle Los Álamos, Qta. Anaí, Baruta, Caracas');
@@ -39,19 +44,24 @@ INSERT INTO sedes (id, nombre, direccion, telefono) VALUES
 INSERT INTO especialistas (id, usuario_id, especialidad, biografia, foto_url, etiquetas, estado) VALUES
     (1, 2, 'Especialista en Oftalmología',
      'Experto en microcirugía de cataratas, patología corneal y diagnóstico avanzado con lámpara de hendidura y tonometría.',
-     'https://lh3.googleusercontent.com/aida-public/AB6AXuCcLOcRzsMoWklrF82jHXK9xoIu8DYmihcDrsxen64QXF_tI4EesC528Tyoa78Iq-k4kiHdzqLAFxEaqWypJMlx4l9dk9e7Uex4CNW1xG6NTg1V1ZmRsPHcaK-0waa_C4eiOgoHLG9x1mgS1FvB48KKG8hbAtViX2uFocxetVpcxzLRabO_elHs56h6GFTczyR1BLBFdfig0sbttB8Xukpa8qspMPS2y-EyymQcWvinTndm0Mg-y62p6g',
+     '/assets/img/especialistas/elvis-colmenares.jpg',
      'Fondo de Ojo,Microcirugía,Test Schimer',
      'disponible'),
     (2, 3, 'Neurología & Terapia Ozonizada',
      'Pionero en protocolos de ozonoterapia para recuperación motora y tratamiento de hernias discales caninas.',
-     'https://lh3.googleusercontent.com/aida-public/AB6AXuAmmzYkfNhY6GUk8SYVMlPYWnFoiT7A-KTSv4OmO5SUfEUjIW_hs2mq1XyGgybm7OMkHWb5EojCgFubaPmOHsb9Fv-zkZxkxcDPzu6a79zxtZ3MbQ4hsRNzr13kCQQR7P48DxNDI7-MaA5Hcmx6-uhOtxf0_kGZOiMdXuS1VIsEEBvUUPMaQHZ2s0wqKoB_Adk2VbufrOJR3xlpkrlcEjm5XLUrMoPjjOQOMsuzJcp2kGv1grzKpZZMRQ',
+     '/assets/img/especialistas/marcos-valenzuela.jpg',
      'Rehabilitación,Ozonoterapia,Mielografías',
      'en_consulta'),
     (3, 4, 'Cirugía de Tejido Blando & Trauma',
      'Cirujana jefe con más de 12 años de trayectoria en intervenciones de tórax, abdomen y ortopedia correctiva.',
-     'https://lh3.googleusercontent.com/aida-public/AB6AXuBPcVyY9FZ1N5g9u19wQyM2DOK4qVJLjjIYgk0m9qZdJP9QIFLf6tmr7qGXk9EWoC15AHDpRBDBtubIaAcrKGyouOulIlmJG3keazAfOw-qAPyMbxLtTf4ksqnvKk_7-logd7s-L0c4Q4smPGgbNcOaMiiN0SlVZimH7T9OvPgIr-tTaPuKWwhkJEZ9b7-37RTvQSPQcI5x9drzSG2U4KyTH62nc7izBSTNtRWi_LdWFoHbAoh-kc7-Xw',
+     '/assets/img/especialistas/gabriela-mendoza.jpg',
      'Osteosíntesis,Laparoscopía,Urgencias Quirúrgicas',
-     'quirofano');
+     'quirofano'),
+    (4, 6, 'Dermatología & Medicina Interna',
+     'Especialista en medicina interna y dermatología con más de 14 años de experiencia en diagnóstico clínico avanzado y farmacología veterinaria.',
+     '/assets/img/especialistas/elena-gutierrez.jpg',
+     'Dermatología,Medicina Interna,Alergias',
+     'disponible');
 
 INSERT INTO mascotas (id, tutor_id, nombre, especie, raza, fecha_nacimiento, peso_kg, microchip, foto_url, sede_preferida_id) VALUES
     (1, 1, 'Toby', 'canino', 'Schnauzer Mini', '2022-05-10', 7.20, '9810-CHIP-001',

@@ -106,7 +106,7 @@ function auth_home_for_role(?string $role): string
 {
     return match ($role) {
         'admin'        => url('admin.php'),
-        'especialista' => url('admin.php'),
+        'especialista' => url('especialista.php'),
         'cliente'      => url('cliente.php'),
         default        => url('index.php'),
     };

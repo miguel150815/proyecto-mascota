@@ -62,15 +62,16 @@ final class ClienteRepository
         $tutorId = (int) $tutor['id'];
 
         return [
-            'tutor'    => $tutor,
-            'mascotas' => $this->mascotas($tutorId),
-            'citas'    => $this->proximasCitas($tutorId),
-            'vacunas'  => $this->vacunaciones($tutorId),
-            'stats'    => $this->stats($tutorId),
+            'tutor'     => $tutor,
+            'mascotas'  => $this->mascotas($tutorId),
+            'citas'     => $this->proximasCitas($tutorId),
+            'vacunas'   => $this->vacunaciones($tutorId),
+            'historial' => $this->historial($tutorId),
+            'stats'     => $this->stats($tutorId),
         ];
     }
 
-    private function proximasCitas(int $tutorId): array
+    public function proximasCitas(int $tutorId): array
     {
         $statement = $this->db->prepare(
             "SELECT c.id, c.fecha_hora, c.duracion_minutos, c.estado, c.motivo,
@@ -97,7 +98,7 @@ final class ClienteRepository
         return $statement->fetchAll();
     }
 
-    private function vacunaciones(int $tutorId): array
+    public function vacunaciones(int $tutorId): array
     {
         $statement = $this->db->prepare(
             "SELECT va.id, m.nombre AS mascota, v.nombre AS vacuna, va.dosis,
@@ -108,12 +109,135 @@ final class ClienteRepository
              INNER JOIN vacunas v ON v.id = va.vacuna_id
              WHERE m.tutor_id = :tutor_id
              ORDER BY (va.proximo_refuerzo IS NULL), va.proximo_refuerzo ASC
-             LIMIT 12"
+             LIMIT 20"
         );
 
         $statement->execute(['tutor_id' => $tutorId]);
 
         return $statement->fetchAll();
+    }
+
+    public function historial(int $tutorId): array
+    {
+        $statement = $this->db->prepare(
+            "SELECT c.id, c.fecha_hora, c.duracion_minutos, c.estado, c.motivo, c.notas,
+                    m.nombre AS mascota, m.especie, m.foto_url AS mascota_foto,
+                    s.nombre AS servicio, s.categoria, s.precio_usd,
+                    COALESCE(u.nombre, 'Por asignar') AS especialista,
+                    COALESCE(e.especialidad, 'Medicina General') AS especialidad,
+                    sd.nombre AS sede
+             FROM citas c
+             INNER JOIN mascotas m ON m.id = c.mascota_id
+             INNER JOIN servicios s ON s.id = c.servicio_id
+             INNER JOIN sedes sd ON sd.id = c.sede_id
+             LEFT JOIN especialistas e ON e.id = c.especialista_id
+             LEFT JOIN usuarios u ON u.id = e.usuario_id
+             WHERE m.tutor_id = :tutor_id
+             ORDER BY c.fecha_hora DESC
+             LIMIT 50"
+        );
+
+        $statement->execute(['tutor_id' => $tutorId]);
+
+        return $statement->fetchAll();
+    }
+
+    /**
+     * Permite a un tutor registrar una nueva mascota a su nombre.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function agregarMascota(int $usuarioId, array $data): array
+    {
+        $tutor = $this->tutorByUser($usuarioId);
+
+        if ($tutor === null) {
+            throw new InvalidArgumentException('No existe un perfil de tutor asociado a tu cuenta.');
+        }
+
+        $tutorId = (int) $tutor['id'];
+        $nombre = trim((string) ($data['nombre'] ?? ''));
+
+        if ($nombre === '' || mb_strlen($nombre) > 80) {
+            throw new InvalidArgumentException('El nombre de la mascota es requerido y no puede superar 80 caracteres.');
+        }
+
+        $especie = trim((string) ($data['especie'] ?? 'canino'));
+        if (!in_array($especie, ['canino', 'felino', 'ave', 'otro'], true)) {
+            throw new InvalidArgumentException('Selecciona una especie válida.');
+        }
+
+        $raza = isset($data['raza']) && trim((string) $data['raza']) !== ''
+            ? mb_substr(trim((string) $data['raza']), 0, 80)
+            : null;
+
+        $fechaNac = isset($data['fecha_nacimiento']) && trim((string) $data['fecha_nacimiento']) !== ''
+            ? trim((string) $data['fecha_nacimiento'])
+            : null;
+
+        if ($fechaNac !== null && !parse_iso_date($fechaNac)) {
+            throw new InvalidArgumentException('La fecha de nacimiento no es válida.');
+        }
+
+        $peso = isset($data['peso_kg']) && trim((string) $data['peso_kg']) !== ''
+            ? (float) $data['peso_kg']
+            : null;
+
+        if ($peso !== null && $peso < 0) {
+            throw new InvalidArgumentException('El peso debe ser mayor o igual a 0.');
+        }
+
+        $microchip = isset($data['microchip']) && trim((string) $data['microchip']) !== ''
+            ? mb_substr(trim((string) $data['microchip']), 0, 40)
+            : null;
+
+        if ($microchip !== null) {
+            $chk = $this->db->prepare('SELECT id FROM mascotas WHERE microchip = :chip LIMIT 1');
+            $chk->execute(['chip' => $microchip]);
+            if ($chk->fetchColumn() !== false) {
+                throw new InvalidArgumentException('El microchip ingresado ya se encuentra registrado.');
+            }
+        }
+
+        $sedeId = isset($data['sede_preferida_id']) && (int) $data['sede_preferida_id'] > 0
+            ? (int) $data['sede_preferida_id']
+            : 1;
+
+        $fotoUrl = isset($data['foto_url']) && trim((string) $data['foto_url']) !== ''
+            ? mb_substr(trim((string) $data['foto_url']), 0, 500)
+            : null;
+
+        $statement = $this->db->prepare(
+            'INSERT INTO mascotas
+                (tutor_id, nombre, especie, raza, fecha_nacimiento, peso_kg, microchip, foto_url, sede_preferida_id, activo)
+             VALUES
+                (:tutor_id, :nombre, :especie, :raza, :fecha_nac, :peso, :microchip, :foto, :sede, 1)'
+        );
+
+        $statement->execute([
+            'tutor_id'   => $tutorId,
+            'nombre'     => $nombre,
+            'especie'    => $especie,
+            'raza'       => $raza,
+            'fecha_nac'  => $fechaNac,
+            'peso'       => $peso,
+            'microchip'  => $microchip,
+            'foto'       => $fotoUrl,
+            'sede'       => $sedeId,
+        ]);
+
+        return [
+            'id'               => (int) $this->db->lastInsertId(),
+            'tutor_id'         => $tutorId,
+            'nombre'           => $nombre,
+            'especie'          => $especie,
+            'raza'             => $raza,
+            'fecha_nacimiento' => $fechaNac,
+            'peso_kg'          => $peso,
+            'microchip'        => $microchip,
+            'foto_url'         => $fotoUrl,
+            'sede_preferida_id'=> $sedeId,
+        ];
     }
 
     private function stats(int $tutorId): array

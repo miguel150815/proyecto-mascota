@@ -47,12 +47,16 @@ C:\xampp\php\php.exe -S 127.0.0.1:8099 -t public public/router.php
 
 ## Accesos de demostración
 
-| Rol | Correo | Contraseña |
-| --- | --- | --- |
-| Tutor | `cliente@demo.com` | `Cliente1234!` |
-| Administrador | `admin@elplacerdelamascota.com` | `Admin1234!` |
+| Rol | Nombre | Correo | Contraseña | Portal |
+| --- | --- | --- | --- | --- |
+| **Tutor (Cliente)** | María González | `cliente@demo.com` | `Cliente1234!` | `cliente.php` |
+| **Administrador** | Administrador Principal | `admin@elplacerdelamascota.com` | `Admin1234!` | `admin.php` |
+| **Especialista** | Dra. Elena Gutiérrez | `elena@elplacerdelamascota.com` | `Elena1234!` | `especialista.php` |
+| **Especialista** | M.V. Elvis Colmenares | `elvis@elplacerdelamascota.com` | `Vet1234!` | `especialista.php` |
+| **Especialista** | Dr. Marcos Valenzuela | `marcos@elplacerdelamascota.com` | `Vet1234!` | `especialista.php` |
+| **Especialista** | Dra. Gabriela Mendoza | `gabriela@elplacerdelamascota.com` | `Vet1234!` | `especialista.php` |
 
-El selector del login valida que la cuenta corresponda al portal elegido.
+El selector del login valida que la cuenta corresponda al portal elegido. Los clientes nuevos también pueden registrarse con el botón **"¿No tienes cuenta? Regístrate aquí"**.
 
 ## Funcionalidad
 

@@ -24,7 +24,11 @@
     </div>
 
     <nav class="app-nav">
-        <p class="app-nav-label"><?= $appUser['rol'] === 'admin' ? 'Administración' : 'Mi cuenta' ?></p>
+        <p class="app-nav-label"><?= match ($appUser['rol']) {
+            'admin'        => 'Administración General',
+            'especialista' => 'Panel Médico Especialista',
+            default        => 'Portal del Tutor',
+        } ?></p>
 
         <?php foreach ($navItems as $item): ?>
             <a
@@ -36,16 +40,6 @@
                 <span><?= e($item['label']) ?></span>
             </a>
         <?php endforeach; ?>
-
-        <p class="app-nav-label app-nav-label-spaced">Clínica</p>
-        <a href="<?= e(url('index.php#citas')) ?>" class="app-nav-link">
-            <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
-            <span>Reservar cita</span>
-        </a>
-        <a href="tel:+584129607767" class="app-nav-link">
-            <span class="material-symbols-outlined" aria-hidden="true">emergency</span>
-            <span>Urgencias 24h</span>
-        </a>
     </nav>
 
     <div class="app-sidebar-foot">

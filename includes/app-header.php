@@ -11,18 +11,27 @@ $pageTitle = $pageTitle ?? 'Panel | ' . APP_NAME;
 $pageDescription = $pageDescription ?? 'Panel de gestión clínica de El Placer de la Mascota.';
 
 if (!isset($navItems) || !is_array($navItems)) {
-    $navItems = $appUser['rol'] === 'admin' ? [
-        ['key' => 'inicio', 'label' => 'Resumen', 'icon' => 'dashboard', 'href' => 'admin.php'],
-        ['key' => 'agenda', 'label' => 'Agenda de hoy', 'icon' => 'calendar_month', 'href' => 'admin.php#agenda'],
-        ['key' => 'pacientes', 'label' => 'Pacientes', 'icon' => 'pets', 'href' => 'admin.php#pacientes'],
-        ['key' => 'vacunas', 'label' => 'Vacunas', 'icon' => 'vaccines', 'href' => 'admin.php#vacunas'],
-    ] : [
-        ['key' => 'inicio', 'label' => 'Inicio', 'icon' => 'home', 'href' => 'cliente.php'],
-        ['key' => 'mascotas', 'label' => 'Mis mascotas', 'icon' => 'pets', 'href' => 'cliente.php#mascotas'],
-        ['key' => 'citas', 'label' => 'Mis citas', 'icon' => 'calendar_month', 'href' => 'cliente.php#citas'],
-        ['key' => 'vacunas', 'label' => 'Vacunas', 'icon' => 'vaccines', 'href' => 'cliente.php#vacunas'],
-        ['key' => 'perfil', 'label' => 'Mi perfil', 'icon' => 'person', 'href' => 'cliente.php#perfil'],
-    ];
+    $navItems = match ($appUser['rol']) {
+        'admin' => [
+            ['key' => 'inicio',        'label' => 'Citas Pendientes', 'icon' => 'pending_actions',  'href' => 'admin.php'],
+            ['key' => 'especialistas', 'label' => 'Especialistas',    'icon' => 'stethoscope',      'href' => 'admin.php?seccion=especialistas'],
+            ['key' => 'servicios',     'label' => 'Servicios',        'icon' => 'medical_services', 'href' => 'admin.php?seccion=servicios'],
+            ['key' => 'agenda',        'label' => 'Agenda de hoy',    'icon' => 'calendar_month',   'href' => 'admin.php?seccion=agenda'],
+        ],
+        'especialista' => [
+            ['key' => 'consultas', 'label' => 'Mis Consultas',        'icon' => 'stethoscope',     'href' => 'especialista.php'],
+            ['key' => 'vacunas',   'label' => 'Vacunas y Dosis',      'icon' => 'vaccines',        'href' => 'especialista.php?seccion=vacunas'],
+            ['key' => 'historial', 'label' => 'Historial de Servicios', 'icon' => 'history',       'href' => 'especialista.php?seccion=historial'],
+            ['key' => 'perfil',    'label' => 'Mi Perfil Médico',     'icon' => 'account_circle',  'href' => 'especialista.php?seccion=perfil'],
+        ],
+        default => [
+            ['key' => 'inicio',    'label' => 'Menú Principal',       'icon' => 'home',            'href' => 'cliente.php'],
+            ['key' => 'mascotas',  'label' => 'Mis Mascotas',         'icon' => 'pets',            'href' => 'cliente.php?seccion=mascotas'],
+            ['key' => 'vacunas',   'label' => 'Vacunas',              'icon' => 'vaccines',        'href' => 'cliente.php?seccion=vacunas'],
+            ['key' => 'historial', 'label' => 'Historial',            'icon' => 'history',         'href' => 'cliente.php?seccion=historial'],
+            ['key' => 'perfil',    'label' => 'Mi Perfil',            'icon' => 'account_circle',  'href' => 'cliente.php?seccion=perfil'],
+        ],
+    };
 }
 
 $styles = array_merge(

@@ -22,6 +22,7 @@ const STATUS = {
     cancelada: { label: 'Cancelada', chip: 'danger' },
     no_asistio: { label: 'No asistió', chip: 'danger' },
 };
+
 const VACCINE_STATUS = {
     aplicada: { label: 'Aplicada', chip: 'success' },
     programada: { label: 'Programada', chip: 'info' },
@@ -38,7 +39,6 @@ const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selec
 
 function setText(selector, value) {
     const node = $(selector);
-
     if (node) {
         node.textContent = value;
     }
@@ -59,17 +59,17 @@ function handleAuthError(error) {
         window.location.assign('index.php?login=1');
         return true;
     }
-
     return false;
 }
 
 /* -------------------------------------------------------------------------
-   Render
+   Renderizado de Secciones
    ------------------------------------------------------------------------- */
-function renderStats(stats) {
+function renderStats(stats, historial) {
     setText('[data-kpi="mascotas"]', stats.mascotas ?? 0);
     setText('[data-kpi="citas"]', stats.citas_proximas ?? 0);
     setText('[data-kpi="vacunas"]', stats.vacunas_aplicadas ?? 0);
+    setText('[data-kpi="historial-count"]', historial?.length ?? 0);
 
     const booster = $('[data-kpi="refuerzo"]');
     if (booster) {
@@ -79,98 +79,87 @@ function renderStats(stats) {
 
     setText(
         '[data-kpi-meta="mascotas"]',
-        (stats.mascotas ?? 0) === 1 ? 'Paciente registrado a tu nombre' : 'Pacientes registrados a tu nombre'
+        (stats.mascotas ?? 0) === 1 ? '1 mascota registrada' : `${stats.mascotas ?? 0} mascotas registradas`
     );
-    setText('[data-kpi-meta="citas"]', 'Consultas y controles programados');
+    setText('[data-kpi-meta="citas"]', 'Consultas activas');
     setText(
         '[data-kpi-meta="refuerzo"]',
         (stats.vacunas_por_vencer ?? 0) > 0
-            ? `${stats.vacunas_por_vencer} vacuna(s) requieren atención`
-            : 'Sin refuerzos urgentes este mes'
+            ? `${stats.vacunas_por_vencer} vacuna(s) por vencer`
+            : 'Sin refuerzos pendientes'
     );
-    setText('[data-kpi-meta="vacunas"]', 'Certificados emitidos por la clínica');
 }
 
 function renderAppointments(appointments) {
     const container = $('[data-appointments]');
-
-    if (!container) {
-        return;
-    }
+    if (!container) return;
 
     if (!appointments || appointments.length === 0) {
         container.innerHTML = emptyState(
             'event_available',
-            'No tienes citas próximas',
-            'Agenda una consulta y nuestro equipo confirmará la disponibilidad.'
+            'No tienes citas programadas',
+            'Agenda una consulta médica o estética cuando lo necesites con el botón superior.'
         );
         return;
     }
 
-    container.innerHTML = appointments.map((appointment) => {
-        const date = parseDate(appointment.fecha_hora);
-        const status = STATUS[appointment.estado] || { label: appointment.estado, chip: 'neutral' };
-        const day = date ? String(date.getDate()).padStart(2, '0') : '—';
-        const month = date ? MONTHS[date.getMonth()] : '';
+    const items = appointments.map((cita) => {
+        const parsed = parseDate(cita.fecha_hora);
+        const day = parsed ? parsed.getDate() : '—';
+        const month = parsed ? MONTHS[parsed.getMonth()] : '';
+        const time = formatTime(cita.fecha_hora);
+        const status = STATUS[cita.estado] || { label: cita.estado, chip: 'neutral' };
+        const petSpeciesIcon = SPECIES_ICON[cita.especie] || '🐾';
 
         return `
-            <article class="appointment-item">
-                <div class="appointment-date" aria-hidden="true">
-                    <strong>${day}</strong>
-                    <span>${month}</span>
+            <article class="appointment-card">
+                <div class="calendar-pill" aria-hidden="true">
+                    <span class="calendar-month">${escapeHtml(month)}</span>
+                    <span class="calendar-day">${escapeHtml(day)}</span>
                 </div>
-                <div class="appointment-main">
+                <div class="appointment-body">
                     <div class="appointment-top">
-                        <h4>${escapeHtml(appointment.mascota)}</h4>
+                        <div class="appointment-title-wrap">
+                            <h3>${escapeHtml(cita.servicio)}</h3>
+                            <span class="appointment-pet">
+                                <span class="appointment-pet-badge" aria-hidden="true">${petSpeciesIcon}</span>
+                                <strong>${escapeHtml(cita.mascota)}</strong>
+                            </span>
+                        </div>
                         <span class="chip chip-${status.chip}">${escapeHtml(status.label)}</span>
                     </div>
                     <div class="appointment-meta">
-                        <span><span class="material-symbols-outlined">schedule</span>${escapeHtml(formatTime(appointment.fecha_hora))} · ${Number(appointment.duracion_minutos) || 30} min</span>
-                        <span><span class="material-symbols-outlined">medical_services</span>${escapeHtml(appointment.servicio)}</span>
-                        <span><span class="material-symbols-outlined">location_on</span>${escapeHtml(appointment.sede)}</span>
-                        <span><span class="material-symbols-outlined">stethoscope</span>${escapeHtml(appointment.especialista)}</span>
+                        <span><span class="material-symbols-outlined">schedule</span>${escapeHtml(time)} (${cita.duracion_minutos} min)</span>
+                        <span><span class="material-symbols-outlined">stethoscope</span>${escapeHtml(cita.especialista)}</span>
+                        <span><span class="material-symbols-outlined">location_on</span>${escapeHtml(cita.sede)}</span>
                     </div>
-                    ${appointment.motivo ? `<p class="appointment-note">${escapeHtml(appointment.motivo)}</p>` : ''}
                 </div>
             </article>
         `;
     }).join('');
+
+    container.innerHTML = `<div class="appointment-list">${items}</div>`;
 }
 
-function renderPets(pets) {
-    const container = $('[data-pets]');
-
-    if (!container) {
-        return;
-    }
+function renderPetsPreview(pets) {
+    const container = $('[data-pets-preview]');
+    if (!container) return;
 
     if (!pets || pets.length === 0) {
         container.innerHTML = emptyState(
             'pets',
             'Aún no hay mascotas',
-            'Contacta a la clínica para registrar el perfil de tu mascota.'
+            'Registra a tu primera mascota para gestionar sus citas y vacunas.'
         );
         return;
     }
 
-    container.innerHTML = `<div class="pet-list">${pets.map((pet) => {
+    container.innerHTML = `<div class="pet-list">${pets.slice(0, 3).map((pet) => {
         const species = SPECIES[pet.especie] || 'Otro';
         const icon = SPECIES_ICON[pet.especie] || '🐾';
         const photo = pet.foto_url
-            ? `<img class="pet-photo" src="${escapeHtml(pet.foto_url)}" alt="${escapeHtml(pet.nombre)}" loading="lazy" data-pet-photo data-species="${escapeHtml(pet.especie)}">`
+            ? `<img class="pet-photo" src="${escapeHtml(pet.foto_url)}" alt="${escapeHtml(pet.nombre)}" loading="lazy">`
             : `<span class="pet-avatar" aria-hidden="true">${icon}</span>`;
-
-        const weight = pet.peso_kg !== null && pet.peso_kg !== undefined
-            ? `<span><span class="material-symbols-outlined">monitor_weight</span>${Number(pet.peso_kg).toFixed(1)} kg</span>`
-            : '';
-
-        const chip = pet.microchip
-            ? `<span><span class="material-symbols-outlined">memory</span>${escapeHtml(pet.microchip)}</span>`
-            : '';
-
-        const sede = pet.sede
-            ? `<span><span class="material-symbols-outlined">location_on</span>${escapeHtml(pet.sede)}</span>`
-            : '';
 
         return `
             <article class="pet-card">
@@ -181,37 +170,92 @@ function renderPets(pets) {
                         <span class="chip chip-purple">${escapeHtml(species)}</span>
                     </div>
                     <p class="pet-subtitle">${escapeHtml(pet.raza || 'Raza no registrada')} · ${escapeHtml(ageLabel(pet.fecha_nacimiento))}</p>
-                    <div class="pet-facts">${weight}${chip}${sede}</div>
                 </div>
             </article>
         `;
     }).join('')}</div>`;
+}
 
-    $$('img[data-pet-photo]', container).forEach((image) => {
-        image.addEventListener('error', () => {
-            const avatar = document.createElement('span');
-            avatar.className = 'pet-avatar';
-            avatar.setAttribute('aria-hidden', 'true');
-            avatar.textContent = SPECIES_ICON[image.dataset.species] || '🐾';
-            image.replaceWith(avatar);
-        }, { once: true });
-    });
+function renderPetsFull(pets) {
+    const container = $('[data-pets-full]');
+    if (!container) return;
+
+    if (!pets || pets.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state" style="padding: 3rem 1.5rem;">
+                <span class="material-symbols-outlined" style="font-size: 3rem;" aria-hidden="true">pets</span>
+                <h3>No tienes mascotas registradas</h3>
+                <p>Agrega a tu perro, gato u otro animal de compañía para llevar su historial clínico.</p>
+                <button type="button" class="btn btn-primary" data-modal-target="addPetModal" style="margin-top: 1rem;">
+                    + Registrar mi primera mascota
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="pet-grid-cards">
+            ${pets.map((pet) => {
+                const species = SPECIES[pet.especie] || 'Otro';
+                const icon = SPECIES_ICON[pet.especie] || '🐾';
+                const photo = pet.foto_url
+                    ? `<img class="pet-photo-lg" src="${escapeHtml(pet.foto_url)}" alt="${escapeHtml(pet.nombre)}" loading="lazy">`
+                    : `<span class="pet-avatar-lg" aria-hidden="true">${icon}</span>`;
+
+                const weight = pet.peso_kg !== null && pet.peso_kg !== undefined
+                    ? `<span><span class="material-symbols-outlined">monitor_weight</span>${Number(pet.peso_kg).toFixed(1)} kg</span>`
+                    : '';
+
+                const chip = pet.microchip
+                    ? `<span><span class="material-symbols-outlined">memory</span>Microchip: ${escapeHtml(pet.microchip)}</span>`
+                    : '';
+
+                const sede = pet.sede
+                    ? `<span><span class="material-symbols-outlined">location_on</span>${escapeHtml(pet.sede)}</span>`
+                    : '';
+
+                return `
+                    <article class="pet-detail-card">
+                        <div class="pet-detail-header">
+                            ${photo}
+                            <div>
+                                <h3>${escapeHtml(pet.nombre)}</h3>
+                                <span class="chip chip-purple">${escapeHtml(species)}</span>
+                            </div>
+                        </div>
+                        <div class="pet-detail-body">
+                            <p><strong>Raza:</strong> ${escapeHtml(pet.raza || 'Mestizo / No especificada')}</p>
+                            <p><strong>Edad:</strong> ${escapeHtml(ageLabel(pet.fecha_nacimiento))}</p>
+                            <div class="pet-facts" style="margin-top: 0.75rem;">
+                                ${weight}
+                                ${chip}
+                                ${sede}
+                            </div>
+                        </div>
+                        <div class="pet-detail-footer">
+                            <button type="button" class="btn btn-secondary btn-sm" data-modal-target="clientBookingModal">
+                                📅 Agendar cita
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('')}
+        </div>
+    `;
 }
 
 function renderVaccines(vaccines) {
     const container = $('[data-vaccines]');
+    if (!container) return;
 
-    if (!container) {
-        return;
-    }
-
-    setText('[data-vaccine-count]', `${vaccines?.length ?? 0} registro(s)`);
+    setText('[data-vaccine-count]', `${vaccines?.length ?? 0} vacuna(s)`);
 
     if (!vaccines || vaccines.length === 0) {
         container.innerHTML = emptyState(
             'vaccines',
             'Sin vacunas registradas',
-            'Las dosis aplicadas en la clínica aparecerán aquí con su certificado.'
+            'Las dosis aplicadas en la clínica aparecerán aquí con su certificado de inmunización.'
         );
         return;
     }
@@ -239,7 +283,7 @@ function renderVaccines(vaccines) {
                     <span class="vaccine-name">${escapeHtml(vaccine.vacuna)}</span>
                     <span class="vaccine-code">${escapeHtml(vaccine.certificado_codigo)}</span>
                 </td>
-                <td>${escapeHtml(vaccine.mascota)}</td>
+                <td><strong>${escapeHtml(vaccine.mascota)}</strong></td>
                 <td class="cell-muted">${escapeHtml(formatLongDate(vaccine.fecha_aplicacion))}</td>
                 <td>
                     <span class="vaccine-refuerzo ${refuerzoClass}">${escapeHtml(formatLongDate(vaccine.proximo_refuerzo))}</span>
@@ -255,10 +299,70 @@ function renderVaccines(vaccines) {
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th scope="col">Vacuna</th>
+                        <th scope="col">Vacuna & Certificado</th>
                         <th scope="col">Mascota</th>
-                        <th scope="col">Aplicada</th>
-                        <th scope="col">Refuerzo</th>
+                        <th scope="col">Aplicada el</th>
+                        <th scope="col">Próximo Refuerzo</th>
+                        <th scope="col">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+    `;
+}
+
+function renderHistory(historial) {
+    const container = $('[data-client-history]');
+    if (!container) return;
+
+    if (!historial || historial.length === 0) {
+        container.innerHTML = emptyState(
+            'history',
+            'Sin servicios previos registrados',
+            'Cuando tus mascotas asistan a sus consultas y tratamientos completados, verás su historial aquí.'
+        );
+        return;
+    }
+
+    const rows = historial.map((item) => {
+        const status = STATUS[item.estado] || { label: item.estado, chip: 'neutral' };
+        const icon = SPECIES_ICON[item.especie] || '🐾';
+
+        return `
+            <tr>
+                <td>
+                    <strong>${escapeHtml(formatLongDate(item.fecha_hora))}</strong>
+                    <div class="cell-muted">${escapeHtml(formatTime(item.fecha_hora))}</div>
+                </td>
+                <td>
+                    <span aria-hidden="true">${icon}</span>
+                    <strong>${escapeHtml(item.mascota)}</strong>
+                </td>
+                <td>
+                    <strong>${escapeHtml(item.servicio)}</strong>
+                    <div class="cell-muted">${escapeHtml(item.categoria === 'medico' ? 'Atención Médica' : 'Área Estética')}</div>
+                </td>
+                <td>
+                    <div>${escapeHtml(item.especialista)}</div>
+                    <div class="cell-muted">${escapeHtml(item.especialidad)}</div>
+                </td>
+                <td>${escapeHtml(item.sede)}</td>
+                <td><span class="chip chip-${status.chip}">${escapeHtml(status.label)}</span></td>
+            </tr>
+        `;
+    }).join('');
+
+    container.innerHTML = `
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Mascota</th>
+                        <th scope="col">Servicio</th>
+                        <th scope="col">Especialista</th>
+                        <th scope="col">Sede</th>
                         <th scope="col">Estado</th>
                     </tr>
                 </thead>
@@ -270,10 +374,7 @@ function renderVaccines(vaccines) {
 
 function renderProfile(tutor) {
     const container = $('[data-profile]');
-
-    if (!container) {
-        return;
-    }
+    if (!container) return;
 
     const page = $('[data-client-page]');
     const name = page?.dataset.userName || '—';
@@ -283,7 +384,7 @@ function renderProfile(tutor) {
         container.innerHTML = emptyState(
             'person_off',
             'Perfil incompleto',
-            'Tu cuenta no tiene un perfil de tutor asociado. Contacta a la clínica.'
+            'Tu cuenta no tiene un perfil de tutor asociado.'
         );
         return;
     }
@@ -292,19 +393,19 @@ function renderProfile(tutor) {
         <dl class="profile-list">
             <div class="profile-row">
                 <span class="material-symbols-outlined" aria-hidden="true">badge</span>
-                <div class="profile-meta"><dt>Tutor</dt><dd>${escapeHtml(name)}</dd></div>
+                <div class="profile-meta"><dt>Nombre y Apellido</dt><dd>${escapeHtml(name)}</dd></div>
             </div>
             <div class="profile-row">
                 <span class="material-symbols-outlined" aria-hidden="true">mail</span>
-                <div class="profile-meta"><dt>Correo</dt><dd>${escapeHtml(email)}</dd></div>
+                <div class="profile-meta"><dt>Correo Electrónico</dt><dd>${escapeHtml(email)}</dd></div>
             </div>
             <div class="profile-row">
                 <span class="material-symbols-outlined" aria-hidden="true">fingerprint</span>
-                <div class="profile-meta"><dt>Cédula</dt><dd>${escapeHtml(tutor.cedula || 'No registrada')}</dd></div>
+                <div class="profile-meta"><dt>Cédula de Identidad</dt><dd>${escapeHtml(tutor.cedula || 'No registrada')}</dd></div>
             </div>
             <div class="profile-row">
                 <span class="material-symbols-outlined" aria-hidden="true">home</span>
-                <div class="profile-meta"><dt>Dirección</dt><dd>${escapeHtml(tutor.direccion || 'No registrada')}</dd></div>
+                <div class="profile-meta"><dt>Dirección de Domicilio</dt><dd>${escapeHtml(tutor.direccion || 'No registrada')}</dd></div>
             </div>
         </dl>
     `;
@@ -312,167 +413,138 @@ function renderProfile(tutor) {
 
 function renderDashboard() {
     const data = state.data;
+    if (!data) return;
 
-    if (!data) {
-        return;
-    }
-
-    renderStats(data.stats || {});
+    renderStats(data.stats || {}, data.historial || []);
     renderAppointments(data.citas || []);
-    renderPets(data.mascotas || []);
+    renderPetsPreview(data.mascotas || []);
+    renderPetsFull(data.mascotas || []);
     renderVaccines(data.vacunas || []);
+    renderHistory(data.historial || []);
     renderProfile(data.tutor || null);
     populatePetOptions();
 }
 
 /* -------------------------------------------------------------------------
-   Catálogos y agenda
+   Catálogos y Formulario de Cita
    ------------------------------------------------------------------------- */
-function fillSelect(select, items, placeholder, labelFn) {
-    if (!select) {
-        return;
-    }
-
-    select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>${items.map((item) => (
-        `<option value="${escapeHtml(item.id)}">${escapeHtml(labelFn(item))}</option>`
-    )).join('')}`;
-}
-
 function populatePetOptions() {
-    const select = $('[data-select-pet]');
+    const select = $('#clientBookingPet') || $('[data-select-pet]') || $('#bookingPetId');
+    if (!select) return;
 
-    if (!select || !state.data) {
+    const pets = state.data?.mascotas || [];
+    select.innerHTML = '';
+
+    if (pets.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'No tienes mascotas registradas. Agrega una primero.';
+        select.appendChild(option);
         return;
     }
 
-    const pets = state.data.mascotas || [];
-    const previous = select.value;
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = 'Selecciona una mascota…';
+    select.appendChild(defaultOption);
 
-    fillSelect(select, pets, pets.length ? 'Selecciona una mascota' : 'No hay mascotas registradas', (pet) => (
-        `${pet.nombre} · ${SPECIES[pet.especie] || 'Otro'}`
-    ));
+    pets.forEach((pet) => {
+        const option = document.createElement('option');
+        option.value = String(pet.id);
+        const espLabel = SPECIES[pet.especie] || pet.especie;
+        const breed = pet.raza ? ` - ${pet.raza}` : '';
+        option.textContent = `${pet.nombre} (${espLabel}${breed})`;
+        select.appendChild(option);
+    });
 
-    if (previous) {
-        select.value = previous;
-    }
-}
-
-function updateBookingReady() {
-    const submit = $('[data-booking-submit]');
-    const hasPets = (state.data?.mascotas?.length ?? 0) > 0;
-
-    if (submit) {
-        const ready = state.catalogsReady && hasPets;
-        submit.disabled = !ready;
-        submit.textContent = ready ? 'Confirmar solicitud' : 'Cargando disponibilidad…';
+    if (pets.length === 1) {
+        select.value = String(pets[0].id);
     }
 }
 
 async function loadCatalogs() {
-    const serviceSelect = $('[data-select-service]');
-    const sedeSelect = $('[data-select-sede]');
-    const specialistSelect = $('[data-select-specialist]');
-    const feedback = $('[data-client-booking-form] [data-form-feedback]');
-
     try {
-        const [servicesResponse, sedesResponse, specialistsResponse] = await Promise.all([
+        const [servicesRes, specialistsRes, sedesRes] = await Promise.all([
             getJSON('public/servicios'),
-            getJSON('public/sedes'),
             getJSON('public/especialistas'),
+            getJSON('public/sedes'),
         ]);
 
-        const services = servicesResponse?.data?.items || [];
-        const sedes = sedesResponse?.data?.sedes || [];
-        const specialists = specialistsResponse?.data?.especialistas || [];
+        const serviceSelect = $('#clientBookingService') || $('[data-select-service]') || $('#bookingServiceId');
+        if (serviceSelect) {
+            serviceSelect.innerHTML = '<option value="">Selecciona un servicio…</option>';
+            (servicesRes?.data?.items || []).forEach((srv) => {
+                const opt = document.createElement('option');
+                opt.value = String(srv.id);
+                opt.textContent = `${srv.nombre} (${srv.duracion_minutos} min - $${srv.precio_usd || '0'})`;
+                serviceSelect.appendChild(opt);
+            });
+        }
 
-        fillSelect(serviceSelect, services, 'Selecciona un servicio', (service) => service.nombre);
-        fillSelect(sedeSelect, sedes, 'Selecciona una sede', (sede) => sede.nombre);
-        fillSelect(
-            specialistSelect,
-            specialists.filter((specialist) => specialist.estado !== 'inactivo'),
-            'Sin preferencia',
-            (specialist) => `${specialist.nombre} — ${specialist.especialidad}`
-        );
+        const specialistSelect = $('#clientBookingSpecialist') || $('[data-select-specialist]') || $('#bookingSpecialistId');
+        if (specialistSelect) {
+            specialistSelect.innerHTML = '<option value="">Sin preferencia (cualquier especialista disponible)</option>';
+            (specialistsRes?.data?.especialistas || []).forEach((esp) => {
+                const opt = document.createElement('option');
+                opt.value = String(esp.id);
+                opt.textContent = `${esp.nombre} — ${esp.especialidad}`;
+                specialistSelect.appendChild(opt);
+            });
+        }
 
-        // Duración y precio orientativos por servicio.
-        services.forEach((service) => {
-            const option = serviceSelect?.querySelector(`option[value="${service.id}"]`);
-
-            if (option) {
-                const price = service.precio_usd !== null && service.precio_usd !== undefined
-                    ? ` · Desde $${Number(service.precio_usd).toFixed(2)}`
-                    : '';
-                option.dataset.hint = `Duración estimada: ${service.duracion_minutos} min${price}`;
+        const sedeSelect = $('#clientBookingSede') || $('[data-select-sede]') || $('#bookingSedeId');
+        if (sedeSelect) {
+            sedeSelect.innerHTML = '<option value="">Selecciona una sede…</option>';
+            const sedesList = sedesRes?.data?.sedes || [];
+            sedesList.forEach((sede) => {
+                const opt = document.createElement('option');
+                opt.value = String(sede.id);
+                opt.textContent = `${sede.nombre} (${sede.telefono || sede.direccion})`;
+                sedeSelect.appendChild(opt);
+            });
+            if (sedesList.length > 0) {
+                sedeSelect.value = String(sedesList[0].id);
             }
-        });
+        }
+
+        const dateInput = $('#clientBookingDate') || $('[data-booking-date]') || $('#bookingDate');
+        if (dateInput) {
+            dateInput.min = todayISO();
+            if (!dateInput.value) {
+                dateInput.value = tomorrowISO();
+            }
+        }
 
         state.catalogsReady = true;
-        updateBookingReady();
-    } catch (error) {
-        if (handleAuthError(error)) {
-            return;
-        }
-
-        if (feedback) {
-            feedback.hidden = false;
-            feedback.textContent = 'No se pudieron cargar los servicios disponibles. Recarga la página.';
-            feedback.classList.add('is-error');
-        }
-
-        if (serviceSelect) {
-            serviceSelect.innerHTML = '<option value="">Servicios no disponibles</option>';
-        }
-        if (sedeSelect) {
-            sedeSelect.innerHTML = '<option value="">Sedes no disponibles</option>';
-        }
-        if (specialistSelect) {
-            specialistSelect.innerHTML = '<option value="">Sin preferencia</option>';
-        }
-
-        updateBookingReady();
+    } catch (err) {
+        console.error('Error cargando catálogos:', err);
     }
 }
 
 function initBookingForm() {
     const form = $('[data-client-booking-form]');
+    if (!form) return;
 
-    if (!form) {
-        return;
-    }
-
-    const dateInput = $('[data-booking-date]', form);
-    const serviceSelect = $('[data-select-service]', form);
-    const feedback = $('[data-form-feedback]', form);
-    const hint = $('[data-booking-hint]', form);
-    const submit = $('[data-booking-submit]', form);
-
-    if (dateInput) {
-        dateInput.min = todayISO();
-        dateInput.value = tomorrowISO();
-    }
-
-    if (submit) {
-        submit.disabled = true;
-    }
-
-    serviceSelect?.addEventListener('change', () => {
-        if (!hint) {
-            return;
-        }
-
-        const option = serviceSelect.selectedOptions[0];
-        const text = option?.dataset?.hint || '';
-
-        hint.hidden = text === '';
-        hint.textContent = text;
+    document.querySelectorAll('[data-modal-target="clientBookingModal"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            populatePetOptions();
+        });
     });
 
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
+    const dateInput = form.querySelector('#clientBookingDate') || form.querySelector('[data-booking-date]');
+    if (dateInput && !dateInput.min) {
+        dateInput.min = todayISO();
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submit = form.querySelector('[data-booking-submit]');
+        const feedback = form.querySelector('[data-form-feedback]') || form.querySelector('[data-booking-feedback]');
 
         if (feedback) {
             feedback.hidden = true;
-            feedback.classList.remove('is-success');
+            feedback.textContent = '';
+            feedback.classList.remove('is-error', 'is-success');
         }
 
         if (!form.checkValidity()) {
@@ -480,60 +552,66 @@ function initBookingForm() {
             return;
         }
 
-        const formData = new FormData(form);
-        const payload = {
-            mascota_id: Number(formData.get('mascota_id')),
-            servicio_id: Number(formData.get('servicio_id')),
-            sede_id: Number(formData.get('sede_id')),
-            especialista_id: formData.get('especialista_id') ? Number(formData.get('especialista_id')) : null,
-            fecha: formData.get('fecha'),
-            hora: formData.get('hora'),
-            motivo: String(formData.get('motivo') || '').trim(),
-        };
-
-        submit.disabled = true;
-        submit.textContent = 'Enviando solicitud…';
+        const payload = Object.fromEntries(new FormData(form).entries());
+        submit?.setAttribute('disabled', 'disabled');
 
         try {
-            const response = await postJSON('cliente/citas', payload);
-            const cita = response?.data;
-
-            showToast(
-                `Cita solicitada para el ${formatLongDate(cita?.fecha_hora)} a las ${formatTime(cita?.fecha_hora)}.`,
-                { type: 'success' }
-            );
-
+            await postJSON('cliente/citas', payload);
+            showToast('¡Cita solicitada con éxito!', { type: 'success' });
             closeModal($('#clientBookingModal'));
             form.reset();
-
-            if (dateInput) {
-                dateInput.value = tomorrowISO();
-            }
-            if (hint) {
-                hint.hidden = true;
-            }
-
+            if (dateInput) dateInput.value = tomorrowISO();
             await loadDashboard();
-        } catch (error) {
-            if (handleAuthError(error)) {
-                return;
-            }
-
+        } catch (err) {
             if (feedback) {
-                const fieldMessage = Object.values(error?.fieldErrors || {})[0];
                 feedback.hidden = false;
-                feedback.textContent = fieldMessage || error?.message || 'No se pudo registrar la cita. Intenta de nuevo.';
+                feedback.textContent = err?.message || 'Error al agendar cita.';
                 feedback.classList.add('is-error');
             }
+            showToast(err?.message || 'Error al agendar cita.', { type: 'error' });
         } finally {
-            updateBookingReady();
+            submit?.removeAttribute('disabled');
         }
     });
 }
 
-/* -------------------------------------------------------------------------
-   Carga principal
-   ------------------------------------------------------------------------- */
+function initAddPetForm() {
+    const form = $('[data-add-pet-form]');
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submit = form.querySelector('[data-pet-submit]');
+        const feedback = form.querySelector('[data-pet-feedback]');
+
+        if (feedback) feedback.hidden = true;
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        const payload = Object.fromEntries(new FormData(form).entries());
+        submit?.setAttribute('disabled', 'disabled');
+
+        try {
+            const res = await postJSON('cliente/mascotas', payload);
+            showToast(`¡Mascota ${payload.nombre} agregada con éxito!`, { type: 'success' });
+            closeModal($('#addPetModal'));
+            form.reset();
+            await loadDashboard();
+        } catch (err) {
+            if (feedback) {
+                feedback.hidden = false;
+                feedback.textContent = err?.message || 'Error al registrar la mascota.';
+                feedback.classList.add('is-error');
+            }
+        } finally {
+            submit?.removeAttribute('disabled');
+        }
+    });
+}
+
 async function loadDashboard() {
     try {
         const response = await getJSON('cliente/resumen');
@@ -541,31 +619,15 @@ async function loadDashboard() {
         renderDashboard();
         updateBookingReady();
     } catch (error) {
-        if (handleAuthError(error)) {
-            return;
-        }
-
-        const container = $('[data-appointments]');
-
-        if (container) {
-            container.innerHTML = `
-                <div class="inline-error" role="alert">
-                    <span class="material-symbols-outlined" aria-hidden="true">error</span>
-                    <div>${escapeHtml(error?.message || 'No se pudo cargar tu información.')}</div>
-                </div>
-            `;
-        }
-
-        showToast('No se pudo cargar el panel. Revisa tu conexión.', { type: 'error' });
+        if (handleAuthError(error)) return;
+        showToast('No se pudo cargar la información.', { type: 'error' });
     }
 }
 
 function boot() {
-    if (!$('[data-client-page]')) {
-        return;
-    }
-
+    if (!$('[data-client-page]')) return;
     initBookingForm();
+    initAddPetForm();
     loadDashboard();
     loadCatalogs();
 }

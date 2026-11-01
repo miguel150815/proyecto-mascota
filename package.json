@@ -1,0 +1,20 @@
+{
+  "name": "proyecto-mascota",
+  "version": "1.1.0",
+  "description": "Sistema Clínico El Placer de la Mascota — PHP + MySQL",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "dev:full": "node server.js",
+    "start": "node server.js",
+    "serve": "node server.js"
+  },
+  "keywords": [
+    "veterinaria",
+    "php",
+    "mysql"
+  ],
+  "author": "",
+  "license": "ISC"
+}
+
